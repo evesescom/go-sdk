@@ -423,6 +423,12 @@ func (s *NumbersService) Products(ctx context.Context, p *NumbersProductsParams)
 	return resp, nil
 }
 
+// Summary returns aggregate counts / totals across the caller's number orders
+// via GET /api/v1/numbers/orders/summary, as a map (forward-compat).
+func (s *NumbersService) Summary(ctx context.Context) (map[string]any, error) {
+	return s.getMap(ctx, numbersOrdersPath+"/summary", nil)
+}
+
 // Carriers returns available carriers/operators for a country, optionally
 // filtered by mode. Returns the decoded JSON object as a map (forward-compat).
 func (s *NumbersService) Carriers(ctx context.Context, country string, mode OrderMode) (map[string]any, error) {

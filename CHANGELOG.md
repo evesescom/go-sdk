@@ -4,6 +4,12 @@ All notable changes to this SDK. Versions follow the API's own
 [changelog](https://eveses.com/changelog/api); the SDK version and the API
 version are deliberately not the same number.
 
+## 0.7.3
+
+### Added
+
+- `Numbers.Summary` — `GET /api/v1/numbers/orders/summary`.
+
 ## 0.7.2
 
 ### Fixed

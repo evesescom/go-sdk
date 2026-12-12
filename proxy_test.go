@@ -212,3 +212,23 @@ func TestProxyResetSessionsAndSubscription(t *testing.T) {
 		t.Errorf("subscription path=%q status=%q", subPath, sub.Status)
 	}
 }
+
+func TestNumbersSummaryPath(t *testing.T) {
+	var gotPath, gotMethod string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotPath, gotMethod = r.URL.Path, r.Method
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"active":2}`))
+	})
+
+	out, err := client.Numbers.Summary(context.Background())
+	if err != nil {
+		t.Fatalf("Summary error: %v", err)
+	}
+	if gotMethod != "GET" || gotPath != "/api/v1/numbers/orders/summary" {
+		t.Errorf("got %s %s", gotMethod, gotPath)
+	}
+	if out["active"] != float64(2) {
+		t.Errorf("active = %v", out["active"])
+	}
+}

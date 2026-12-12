@@ -69,8 +69,9 @@ _ = orders
 countries, _ := client.Numbers.Countries(ctx, &eveses.NumbersCountriesParams{Mode: eveses.OrderModeActivation})
 products,  _ := client.Numbers.Products(ctx,  &eveses.NumbersProductsParams{Mode: eveses.OrderModeActivation, Country: "ua"})
 carriers,  _ := client.Numbers.Carriers(ctx, "ua", eveses.OrderModeActivation)
+summary,   _ := client.Numbers.Summary(ctx) // aggregate counts across your orders
 states,    _ := client.Numbers.States(ctx, "us", eveses.OrderModeActivation)
-_, _, _, _ = countries, products, carriers, states
+_, _, _, _, _ = countries, products, carriers, summary, states
 
 dur := 60
 pricing, _ := client.Numbers.Pricing(ctx, &eveses.NumbersPricingParams{
@@ -427,6 +428,18 @@ client, _ := eveses.New(eveses.Config{
 - **Concurrent use**: `*Client` is safe to share across goroutines.
 
 ## Changelog
+
+### 0.7.3
+
+Current version: **0.7.3**.
+
+- New: `client.Numbers.Summary(ctx)` returns aggregate counts across your
+  number orders.
+
+### 0.7.0 – 0.7.2
+
+Billing service; default base URL is `https://api.eveses.com`; `Version` and
+`DefaultUserAgent` stay in step. See `CHANGELOG.md`.
 
 ### 0.6.0
 
