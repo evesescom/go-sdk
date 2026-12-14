@@ -283,6 +283,56 @@ _ = rates
 for _, t := range usage.Data { fmt.Println(t.ID, t.Type, t.Status, t.CostMicroUSD) }
 ```
 
+## Cloud browser
+
+A real Chrome in the cloud. Start one, connect any CDP client (Playwright, Puppeteer, chromedp) to `WebsocketURL`, release it when done. Billed per started minute plus proxy traffic. Only the params you set are sent.
+
+```go
+yes := true
+sess, err := client.Browser.Start(ctx, &eveses.BrowserStartParams{
+    UseProxy: &yes, ProxyCountry: "de", Record: &yes,
+})
+if err != nil { log.Fatal(err) }
+defer client.Browser.Release(ctx, sess.ID)
+fmt.Println(sess.WebsocketURL, sess.LiveViewURL)
+
+// Change the proxy of a running browser without restarting it
+_, _ = client.Browser.SetProxy(ctx, sess.ID, &eveses.BrowserProxyParams{Country: "fr", Rotate: &yes})
+
+// After release: the session video (MP4 bytes; 404 until it is ready)
+video, _ := client.Browser.Recording(ctx, sess.ID)
+_ = os.WriteFile("session.mp4", video, 0o644)
+
+// Prices and limits, running browsers
+rates, _ := client.Browser.Rates(ctx)
+sessions, _ := client.Browser.List(ctx)
+
+// Profiles keep logins and cookies between sessions
+p, _ := client.Browser.CreateProfile(ctx, "shop account")
+_, _ = client.Browser.Start(ctx, &eveses.BrowserStartParams{ProfileID: p.ID})
+_ = client.Browser.DeleteProfile(ctx, p.ID)
+_, _ = rates, sessions
+```
+
+See `examples/cloud-browser` for a full chromedp program.
+
+## Search API
+
+Live search results as JSON, billed per request from the wallet.
+
+```go
+num := 10
+res, err := client.Serp.Search(ctx, eveses.SerpSearchParams{
+    Q: "best vpn for travel", Type: "search", Country: "us", Num: &num,
+})
+if err != nil { log.Fatal(err) }
+for _, r := range res.Results { fmt.Println(r["position"], r["title"], r["url"]) }
+// res.Raw holds the full JSON (answer box, related searches, ...)
+
+rates, _ := client.Serp.Rates(ctx) // per-type prices in micro-USD
+_ = rates
+```
+
 ## Orders (global)
 
 The unified cross-product order feed — `/api/v1/orders`. Captcha is not here
@@ -429,9 +479,14 @@ client, _ := eveses.New(eveses.Config{
 
 ## Changelog
 
-### 0.7.3
+### 0.8.0
 
-Current version: **0.7.3**.
+Current version: **0.8.0**.
+
+- New: `client.Browser` (cloud browser: start, release, proxy switch,
+  recording, profiles) and `client.Serp` (Search API).
+
+### 0.7.3
 
 - New: `client.Numbers.Summary(ctx)` returns aggregate counts across your
   number orders.

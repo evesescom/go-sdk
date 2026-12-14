@@ -4,6 +4,18 @@ All notable changes to this SDK. Versions follow the API's own
 [changelog](https://eveses.com/changelog/api); the SDK version and the API
 version are deliberately not the same number.
 
+## 0.8.0
+
+### Added
+
+- **Cloud browser.** `client.Browser` starts a real Chrome in the cloud and
+  returns a `WebsocketURL` for any CDP client: `Rates`, `Start`, `List`,
+  `Release`, `SetProxy` (country, fresh IP, off), `Recording` (MP4 bytes),
+  and saved profiles (`Profiles`, `CreateProfile`, `DeleteProfile`).
+- **Search API.** `client.Serp` returns live search results as JSON: `Rates`
+  and `Search` (search, news, images, places).
+- `examples/cloud-browser` (chromedp, its own `go.mod`) and `examples/serp-search`.
+
 ## 0.7.3
 
 ### Added

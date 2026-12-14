@@ -34,9 +34,9 @@ const (
 	// DefaultTimeout matches the JS / Python / PHP SDKs.
 	DefaultTimeout = 30 * time.Second
 	// DefaultUserAgent identifies SDK + version on every request.
-	DefaultUserAgent = "eveses-go/0.7.3"
+	DefaultUserAgent = "eveses-go/0.8.0"
 	// Version is the SDK semver.
-	Version = "0.7.3"
+	Version = "0.8.0"
 )
 
 // Config configures a Client. Only APIKey is required; the rest fall back
@@ -76,6 +76,8 @@ type Client struct {
 	Billing      *BillingService
 	Captcha      *CaptchaService
 	Proxy        *ProxyService
+	Browser      *BrowserService
+	Serp         *SerpService
 	Marketplace  *MarketplaceService
 	WebUnblocker *WebUnblockerService
 	Emails       *EmailsService
@@ -124,6 +126,8 @@ func New(cfg Config) (*Client, error) {
 	c.Billing = &BillingService{client: c}
 	c.Captcha = &CaptchaService{client: c}
 	c.Proxy = &ProxyService{client: c}
+	c.Browser = &BrowserService{client: c}
+	c.Serp = &SerpService{client: c}
 	c.Marketplace = &MarketplaceService{client: c}
 	c.WebUnblocker = &WebUnblockerService{client: c}
 	c.Emails = &EmailsService{client: c}
