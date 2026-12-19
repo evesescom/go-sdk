@@ -330,6 +330,7 @@ for _, r := range res.Results { fmt.Println(r["position"], r["title"], r["url"])
 // res.Raw holds the full JSON (answer box, related searches, ...)
 
 rates, _ := client.Serp.Rates(ctx) // per-type prices in micro-USD
+usage, _ := client.Serp.Usage(ctx, &eveses.SerpUsageParams{Limit: 50}) // billed searches + today / 30-day totals
 _ = rates
 ```
 
@@ -479,9 +480,14 @@ client, _ := eveses.New(eveses.Config{
 
 ## Changelog
 
-### 0.8.0
+### 0.9.0
 
-Current version: **0.8.0**.
+Current version: **0.9.0**.
+
+- New: `client.Serp.Usage` — billed searches, newest first, with request counts and
+  spend for today and the last 30 days.
+
+### 0.8.0
 
 - New: `client.Browser` (cloud browser: start, release, proxy switch,
   recording, profiles) and `client.Serp` (Search API).

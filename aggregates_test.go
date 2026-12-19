@@ -87,7 +87,7 @@ func TestQuotasGet(t *testing.T) {
 	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"proxy":[{"provider":"iproyal","unit":"gb","remaining":3.2}]}`))
+		_, _ = w.Write([]byte(`{"proxy":[{"provider":"pool-101","unit":"gb","remaining":3.2}]}`))
 	})
 
 	q, err := client.Quotas.Get(context.Background())
@@ -97,7 +97,7 @@ func TestQuotasGet(t *testing.T) {
 	if gotPath != "/api/v1/quotas" {
 		t.Errorf("path = %q", gotPath)
 	}
-	if len(q.Proxy) != 1 || q.Proxy[0].Provider != "iproyal" || q.Proxy[0].Remaining != 3.2 {
+	if len(q.Proxy) != 1 || q.Proxy[0].Provider != "pool-101" || q.Proxy[0].Remaining != 3.2 {
 		t.Errorf("quotas = %#v", q.Proxy)
 	}
 }

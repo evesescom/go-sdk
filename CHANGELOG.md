@@ -4,6 +4,14 @@ All notable changes to this SDK. Versions follow the API's own
 [changelog](https://eveses.com/changelog/api); the SDK version and the API
 version are deliberately not the same number.
 
+## 0.9.0
+
+### Added
+
+- `Serp.Usage` — billed searches, newest first, with request counts and
+  spend for today and the last 30 days (`GET /api/v1/serp/usage`). Filter by
+  `Type`, page with `Meta.NextCursor`.
+
 ## 0.8.0
 
 ### Added

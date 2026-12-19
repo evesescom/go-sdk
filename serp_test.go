@@ -63,3 +63,32 @@ func TestSerpRates(t *testing.T) {
 		t.Errorf("rates = %#v", r)
 	}
 }
+
+func TestSerpUsage_QueryAndDecode(t *testing.T) {
+	var gotPath string
+	var gotQuery map[string][]string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotPath, gotQuery = r.URL.Path, r.URL.Query()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":[{"id":"r1","type":"places","units":2,"cached":true,"cost_micro_usd":6000,"created_at":"2026-12-19T10:00:00Z"}],
+			"summary":{"today":{"requests":3,"cost_micro_usd":9000},"last_30_days":{"requests":40,"cost_micro_usd":60000}},
+			"meta":{"next_cursor":"17","has_more":true,"unbilled_micro_usd":2000}}`))
+	})
+
+	res, err := client.Serp.Usage(context.Background(), &SerpUsageParams{Type: "places", Cursor: "20", Limit: 1})
+	if err != nil {
+		t.Fatalf("Usage: %v", err)
+	}
+	if gotPath != "/api/v1/serp/usage" || gotQuery["type"][0] != "places" || gotQuery["cursor"][0] != "20" || gotQuery["limit"][0] != "1" {
+		t.Errorf("request = %s %v", gotPath, gotQuery)
+	}
+	if len(res.Data) != 1 || res.Data[0].ID != "r1" || res.Data[0].Units != 2 || !res.Data[0].Cached || res.Data[0].CostMicroUSD != 6000 {
+		t.Errorf("data = %#v", res.Data)
+	}
+	if res.Summary.Today.Requests != 3 || res.Summary.Last30Days.CostMicroUSD != 60000 {
+		t.Errorf("summary = %#v", res.Summary)
+	}
+	if res.Meta.NextCursor != "17" || !res.Meta.HasMore || res.Meta.UnbilledMicroUSD != 2000 {
+		t.Errorf("meta = %#v", res.Meta)
+	}
+}

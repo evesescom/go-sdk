@@ -3,6 +3,8 @@ package eveses
 import (
 	"context"
 	"encoding/json"
+	"net/url"
+	"strconv"
 )
 
 const serpBase = "/api/v1/serp"
@@ -76,6 +78,69 @@ func (s *SerpService) Search(ctx context.Context, params SerpSearchParams) (*Ser
 	out.Raw = raw
 	if out.Results == nil {
 		out.Results = []map[string]any{}
+	}
+	return &out, nil
+}
+
+// SerpUsageItem is one billed search. The query text is not stored, so it is
+// not listed.
+type SerpUsageItem struct {
+	ID           string `json:"id"`
+	Type         string `json:"type"`
+	Units        int    `json:"units"`
+	Cached       bool   `json:"cached"`
+	CostMicroUSD int    `json:"cost_micro_usd"`
+	CreatedAt    string `json:"created_at,omitempty"`
+}
+
+// SerpUsageTotals is the request count and spend for a period.
+type SerpUsageTotals struct {
+	Requests     int `json:"requests"`
+	CostMicroUSD int `json:"cost_micro_usd"`
+}
+
+// SerpUsageResponse is the response of Serp.Usage.
+type SerpUsageResponse struct {
+	Data    []SerpUsageItem `json:"data"`
+	Summary struct {
+		Today      SerpUsageTotals `json:"today"`
+		Last30Days SerpUsageTotals `json:"last_30_days"`
+	} `json:"summary"`
+	Meta struct {
+		NextCursor       string `json:"next_cursor,omitempty"`
+		HasMore          bool   `json:"has_more"`
+		UnbilledMicroUSD int    `json:"unbilled_micro_usd"`
+	} `json:"meta"`
+}
+
+// SerpUsageParams are the optional filters for Serp.Usage.
+type SerpUsageParams struct {
+	Type   string
+	Cursor string
+	Limit  int
+}
+
+// Usage returns billed searches, newest first, with request counts and spend
+// for today and the last 30 days. params may be nil.
+func (s *SerpService) Usage(ctx context.Context, params *SerpUsageParams) (*SerpUsageResponse, error) {
+	q := url.Values{}
+	if params != nil {
+		if params.Type != "" {
+			q.Set("type", params.Type)
+		}
+		if params.Cursor != "" {
+			q.Set("cursor", params.Cursor)
+		}
+		if params.Limit > 0 {
+			q.Set("limit", strconv.Itoa(params.Limit))
+		}
+	}
+	var out SerpUsageResponse
+	if err := s.client.do(ctx, requestOptions{method: "GET", path: serpBase + "/usage", query: q}, &out); err != nil {
+		return nil, err
+	}
+	if out.Data == nil {
+		out.Data = []SerpUsageItem{}
 	}
 	return &out, nil
 }
