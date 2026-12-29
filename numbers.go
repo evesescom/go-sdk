@@ -224,10 +224,13 @@ func (s *NumbersService) CreateBatch(ctx context.Context, items []*CreateNumberP
 			"service": p.Service,
 		}
 		if p.DurationMinutes != nil {
-			item["duration_minutes"] = *p.DurationMinutes
+			item["durationMinutes"] = *p.DurationMinutes
 		}
 		if p.MaxPriceCents != nil {
-			item["max_price_cents"] = *p.MaxPriceCents
+			item["maxPriceCents"] = *p.MaxPriceCents
+		}
+		if p.IdempotencyKey != "" {
+			item["idempotencyKey"] = p.IdempotencyKey
 		}
 		orders = append(orders, item)
 	}
@@ -236,11 +239,20 @@ func (s *NumbersService) CreateBatch(ctx context.Context, items []*CreateNumberP
 	if err := s.client.do(ctx, requestOptions{
 		method: "POST",
 		path:   numbersOrdersPath + "/batch",
-		body:   map[string]any{"orders": orders},
+		body:   map[string]any{"items": orders},
 	}, &raw); err != nil {
 		return nil, err
 	}
-	return decodeOrderList(raw)
+	list, err := decodeOrderList(raw)
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range list {
+		if o.Raw["ok"] == false {
+			o.Status = "failed"
+		}
+	}
+	return list, nil
 }
 
 // Get fetches an order by its UUID.
@@ -624,7 +636,7 @@ func decodeOrder(raw json.RawMessage) (*Order, error) {
 	return &order, nil
 }
 
-// decodeOrderList unwraps a {"data": [...]} / {"orders": [...]} envelope (or a
+// decodeOrderList unwraps a {"data": [...]} / {"results": [...]} envelope (or a
 // naked array) and decodes each element into an *Order.
 func decodeOrderList(raw json.RawMessage) ([]*Order, error) {
 	arr := unwrapArray(raw)

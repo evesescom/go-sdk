@@ -247,7 +247,7 @@ _, _ = client.WebUnblocker.SubscriptionResume(ctx)
 ## Emails
 
 Rent disposable email mailboxes and read their inbound messages — hits
-`/api/v1/emails/*`. Inbox routes are keyed on the email address.
+`/api/v1/emails/*`. Inbox routes are keyed on the order UUID.
 
 ```go
 prices, _  := client.Emails.Pricing(ctx, "")                          // optional site filter; domains under the `domains` key
@@ -256,12 +256,12 @@ order, _   := client.Emails.Buy(ctx, "example.com", "site", "provider", "abc-123
 _ = prices
 
 orders, _  := client.Emails.List(ctx, false)                          // GET /orders — includeReleased
-mailbox, _ := client.Emails.Get(ctx, order.Email)                     // GET /{email}
-msgs, _    := client.Emails.Messages(ctx, order.Email, 1, 20)         // email, page, perPage
+mailbox, _ := client.Emails.Get(ctx, order.UUID)                      // GET /{uuid}
+msgs, _    := client.Emails.Messages(ctx, order.UUID, 1, 20)          // uuid, page, perPage
 for _, m := range msgs { fmt.Println(m.From, m.Subject) }
 
-_ = client.Emails.MarkRead(ctx, order.Email, msgs[0].ID)
-_ = client.Emails.Release(ctx, order.Email)                           // delete the mailbox
+_ = client.Emails.MarkRead(ctx, order.UUID, msgs[0].ID)
+_ = client.Emails.Release(ctx, order.UUID)                            // delete the mailbox
 ```
 
 ## Captcha

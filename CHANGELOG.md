@@ -4,6 +4,16 @@ All notable changes to this SDK. Versions follow the API's own
 [changelog](https://eveses.com/changelog/api); the SDK version and the API
 version are deliberately not the same number.
 
+## Unreleased
+
+### Fixed
+
+- `Numbers.CreateBatch` sends `items`, as the API expects, and returns the orders.
+  An item that could not be bought has status `failed` and the reason in
+  `Raw["message"]`.
+- `Emails.Messages` returns the messages, and `Read` is right. Pass the order's
+  UUID.
+
 ## 0.9.0
 
 ### Added

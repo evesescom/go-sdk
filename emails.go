@@ -31,7 +31,7 @@ type EmailMessage struct {
 	Subject    string `json:"subject,omitempty"`
 	Body       string `json:"body,omitempty"`
 	ReceivedAt string `json:"received_at,omitempty"`
-	Read       bool   `json:"read"`
+	Read       bool   `json:"is_read"`
 }
 
 // EmailOrder is a rented email mailbox returned by Emails.Buy / Get / List.
@@ -180,9 +180,9 @@ func (s *EmailsService) Get(ctx context.Context, email string) (*EmailOrder, err
 }
 
 // Messages returns the paginated inbox for a rented email mailbox, keyed on
-// its email address via GET /api/v1/emails/{email}/messages. page and perPage
+// its order UUID via GET /api/v1/emails/{uuid}/messages. page and perPage
 // are optional (pass 0 to use API defaults).
-func (s *EmailsService) Messages(ctx context.Context, email string, page, perPage int) ([]EmailMessage, error) {
+func (s *EmailsService) Messages(ctx context.Context, uuid string, page, perPage int) ([]EmailMessage, error) {
 	q := url.Values{}
 	if page > 0 {
 		q.Set("page", strconv.Itoa(page))
@@ -191,18 +191,20 @@ func (s *EmailsService) Messages(ctx context.Context, email string, page, perPag
 		q.Set("per_page", strconv.Itoa(perPage))
 	}
 
-	var out []EmailMessage
+	var out struct {
+		Messages []EmailMessage `json:"messages"`
+	}
 	if err := s.client.do(ctx, requestOptions{
 		method: "GET",
-		path:   emailsBase + "/" + url.PathEscape(email) + "/messages",
+		path:   emailsBase + "/" + url.PathEscape(uuid) + "/messages",
 		query:  q,
 	}, &out); err != nil {
 		return nil, err
 	}
-	if out == nil {
-		out = []EmailMessage{}
+	if out.Messages == nil {
+		out.Messages = []EmailMessage{}
 	}
-	return out, nil
+	return out.Messages, nil
 }
 
 // MarkRead marks a specific message as read on a rented email mailbox.

@@ -404,7 +404,7 @@ func unwrapArray(raw json.RawMessage) json.RawMessage {
 	if err := json.Unmarshal(raw, &probe); err != nil {
 		return raw
 	}
-	for _, key := range []string{"data", "orders"} {
+	for _, key := range []string{"data", "orders", "results"} {
 		if v, ok := probe[key]; ok {
 			vt := bytes.TrimSpace(v)
 			if len(vt) > 0 && vt[0] == '[' {

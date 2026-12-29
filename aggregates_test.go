@@ -2,6 +2,7 @@ package eveses
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"testing"
 )
@@ -154,12 +155,14 @@ func TestCaptchaUsage(t *testing.T) {
 
 func TestNumbersBatchAndActions(t *testing.T) {
 	var batchPath, retryPath, autoPath string
+	var sent struct{ Items []map[string]any }
 	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/api/v1/numbers/orders/batch":
 			batchPath = r.URL.Path
-			_, _ = w.Write([]byte(`{"data":[{"order_id":"o1","status":"waiting_sms"},{"order_id":"o2","status":"waiting_sms"}]}`))
+			_ = json.NewDecoder(r.Body).Decode(&sent)
+			_, _ = w.Write([]byte(`{"results":[{"ok":true,"order_id":"o1","status":"waiting_sms"},{"ok":false,"error_code":"no_providers","message":"No provider"}],"summary":{"total":2,"ok":1,"failed":1}}`))
 		case r.URL.Path == "/api/v1/numbers/orders/o1/retry":
 			retryPath = r.URL.Path
 			_, _ = w.Write([]byte(`{"order_id":"o1","status":"waiting_sms"}`))
@@ -171,15 +174,22 @@ func TestNumbersBatchAndActions(t *testing.T) {
 		}
 	})
 
+	maxPrice := 50
 	orders, err := client.Numbers.CreateBatch(context.Background(), []*CreateNumberParams{
-		{Country: "ua", Service: "telegram"},
+		{Country: "ua", Service: "telegram", MaxPriceCents: &maxPrice, IdempotencyKey: "k1"},
 		{Country: "pl", Service: "wa"},
 	})
 	if err != nil {
 		t.Fatalf("CreateBatch error: %v", err)
 	}
-	if batchPath != "/api/v1/numbers/orders/batch" || len(orders) != 2 || orders[1].OrderID != "o2" {
-		t.Errorf("batch path=%q orders=%#v", batchPath, orders)
+	if batchPath != "/api/v1/numbers/orders/batch" || len(orders) != 2 || orders[0].OrderID != "o1" {
+		t.Fatalf("batch path=%q orders=%#v", batchPath, orders)
+	}
+	if orders[1].Status != "failed" || orders[1].Raw["message"] != "No provider" {
+		t.Errorf("failed item = %#v", orders[1])
+	}
+	if len(sent.Items) != 2 || sent.Items[0]["maxPriceCents"] != float64(50) || sent.Items[0]["idempotencyKey"] != "k1" {
+		t.Errorf("sent items = %#v", sent.Items)
 	}
 
 	if _, err := client.Numbers.Retry(context.Background(), "o1"); err != nil {
@@ -194,5 +204,22 @@ func TestNumbersBatchAndActions(t *testing.T) {
 	}
 	if autoPath != "/api/v1/numbers/orders/o1/auto-renew" {
 		t.Errorf("auto path = %q", autoPath)
+	}
+}
+
+func TestEmailsMessages(t *testing.T) {
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/emails/e-1/messages" || r.URL.Query().Get("page") != "2" {
+			t.Errorf("url = %s", r.URL)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"messages":[{"id":"abc","from":"a@example.com","subject":"Hi","is_read":true}],"page":2,"per_page":20,"total":21,"has_more":false}`))
+	})
+	msgs, err := client.Emails.Messages(context.Background(), "e-1", 2, 20)
+	if err != nil {
+		t.Fatalf("Messages error: %v", err)
+	}
+	if len(msgs) != 1 || msgs[0].ID != "abc" || !msgs[0].Read {
+		t.Errorf("messages = %#v", msgs)
 	}
 }
