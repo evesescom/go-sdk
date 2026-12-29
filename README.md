@@ -480,9 +480,14 @@ client, _ := eveses.New(eveses.Config{
 
 ## Changelog
 
-### 0.9.0
+### 0.9.1
 
-Current version: **0.9.0**.
+Current version: **0.9.1**.
+
+- Fixed: `Numbers.CreateBatch`, `Emails.List`, `Emails.Messages`,
+  `WebUnblocker.List` and `WebUnblocker.Access` match the API.
+
+### 0.9.0
 
 - New: `client.Serp.Usage` — billed searches, newest first, with request counts and
   spend for today and the last 30 days.

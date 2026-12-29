@@ -4,7 +4,7 @@ All notable changes to this SDK. Versions follow the API's own
 [changelog](https://eveses.com/changelog/api); the SDK version and the API
 version are deliberately not the same number.
 
-## Unreleased
+## 0.9.1
 
 ### Fixed
 
