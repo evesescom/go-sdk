@@ -223,3 +223,44 @@ func TestEmailsMessages(t *testing.T) {
 		t.Errorf("messages = %#v", msgs)
 	}
 }
+
+func TestEmailsList(t *testing.T) {
+	client, _ := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"emails":[{"uuid":"e-1","address":"a@example.com","status":"active"}]}`))
+	})
+	list, err := client.Emails.List(context.Background(), false)
+	if err != nil {
+		t.Fatalf("List error: %v", err)
+	}
+	if len(list) != 1 || list[0].Email != "a@example.com" {
+		t.Errorf("list = %#v", list)
+	}
+}
+
+func TestWebUnblockerAccessAndList(t *testing.T) {
+	body := `{"access":{"host":"h.example","port":12323,"username":"u","password":"p","requests_used":3,"requests_remaining":7},"subscription":{"status":"active","requests":10},"orders":[{"uuid":"w-1","requests":10,"status":"active"}]}`
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/webunblocker/orders" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(body))
+	})
+	a, err := client.WebUnblocker.Access(context.Background())
+	if err != nil {
+		t.Fatalf("Access error: %v", err)
+	}
+	if a.Host != "h.example" || a.RequestsLeft != 7 || a.Subscription == nil || len(a.Orders) != 1 {
+		t.Errorf("access = %#v", a)
+	}
+	orders, err := client.WebUnblocker.List(context.Background())
+	if err != nil || len(orders) != 1 || orders[0].UUID != "w-1" {
+		t.Errorf("orders = %#v, err = %v", orders, err)
+	}
+
+	body = `{"access":null,"subscription":null,"orders":[]}`
+	if a, err = client.WebUnblocker.Access(context.Background()); err != nil || a.Host != "" || a.Orders == nil {
+		t.Errorf("no access yet = %#v, err = %v", a, err)
+	}
+}

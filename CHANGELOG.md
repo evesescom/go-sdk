@@ -13,6 +13,9 @@ version are deliberately not the same number.
   `Raw["message"]`.
 - `Emails.Messages` returns the messages, and `Read` is right. Pass the order's
   UUID.
+- `Emails.List` returns the inboxes, and `EmailOrder.Email` holds the address.
+- `WebUnblocker.Access` and `WebUnblocker.List` read the credentials, quota and
+  orders from `GET /api/v1/webunblocker/orders`.
 
 ## 0.9.0
 

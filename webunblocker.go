@@ -55,7 +55,7 @@ type WebUnblockerAccess struct {
 	Username     string                    `json:"username,omitempty"`
 	Password     string                    `json:"password,omitempty"`
 	RequestsUsed int                       `json:"requests_used"`
-	RequestsLeft int                       `json:"requests_left"`
+	RequestsLeft int                       `json:"requests_remaining"`
 	Subscription *WebUnblockerSubscription `json:"subscription,omitempty"`
 	Orders       []WebUnblockerOrder       `json:"orders"`
 }
@@ -147,17 +147,11 @@ func (s *WebUnblockerService) Buy(ctx context.Context, requests int, subscriptio
 // List returns the user's Web Unblocker orders via
 // GET /api/v1/webunblocker/orders.
 func (s *WebUnblockerService) List(ctx context.Context) ([]WebUnblockerOrder, error) {
-	var out []WebUnblockerOrder
-	if err := s.client.do(ctx, requestOptions{
-		method: "GET",
-		path:   webUnblockerBase + "/orders",
-	}, &out); err != nil {
+	access, err := s.Access(ctx)
+	if err != nil {
 		return nil, err
 	}
-	if out == nil {
-		out = []WebUnblockerOrder{}
-	}
-	return out, nil
+	return access.Orders, nil
 }
 
 // Trial activates the free Web Unblocker trial allocation (one-time).
@@ -176,15 +170,22 @@ func (s *WebUnblockerService) Trial(ctx context.Context) (map[string]any, error)
 }
 
 // Access returns the user's Web Unblocker credentials, quota usage,
-// subscription status, and order list.
+// subscription status, and order list via GET /api/v1/webunblocker/orders.
+// Before the first purchase or trial the credentials are empty.
 func (s *WebUnblockerService) Access(ctx context.Context) (*WebUnblockerAccess, error) {
-	var out WebUnblockerAccess
+	var raw struct {
+		Access       WebUnblockerAccess        `json:"access"`
+		Subscription *WebUnblockerSubscription `json:"subscription"`
+		Orders       []WebUnblockerOrder       `json:"orders"`
+	}
 	if err := s.client.do(ctx, requestOptions{
 		method: "GET",
-		path:   webUnblockerBase,
-	}, &out); err != nil {
+		path:   webUnblockerBase + "/orders",
+	}, &raw); err != nil {
 		return nil, err
 	}
+	out := raw.Access
+	out.Subscription, out.Orders = raw.Subscription, raw.Orders
 	if out.Orders == nil {
 		out.Orders = []WebUnblockerOrder{}
 	}

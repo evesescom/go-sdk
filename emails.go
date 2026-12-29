@@ -37,7 +37,7 @@ type EmailMessage struct {
 // EmailOrder is a rented email mailbox returned by Emails.Buy / Get / List.
 type EmailOrder struct {
 	UUID      string `json:"uuid"`
-	Email     string `json:"email,omitempty"`
+	Email     string `json:"address,omitempty"`
 	Domain    string `json:"domain,omitempty"`
 	Site      string `json:"site,omitempty"`
 	Provider  string `json:"provider,omitempty"`
@@ -149,7 +149,9 @@ func (s *EmailsService) List(ctx context.Context, includeReleased bool) ([]Email
 		q.Set("include_released", "1")
 	}
 
-	var out []EmailOrder
+	var out struct {
+		Emails []EmailOrder `json:"emails"`
+	}
 	if err := s.client.do(ctx, requestOptions{
 		method: "GET",
 		path:   emailsBase + "/orders",
@@ -157,10 +159,10 @@ func (s *EmailsService) List(ctx context.Context, includeReleased bool) ([]Email
 	}, &out); err != nil {
 		return nil, err
 	}
-	if out == nil {
-		out = []EmailOrder{}
+	if out.Emails == nil {
+		out.Emails = []EmailOrder{}
 	}
-	return out, nil
+	return out.Emails, nil
 }
 
 // Get returns a single rented email mailbox, keyed on its email address
